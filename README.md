@@ -57,7 +57,7 @@ Express with TypeScript, MongoDB as a replica set with one member, React with Vi
 
 ## Tests
 
-`npm test` runs the rules, the API, colliding bills and an app that is killed in the middle of a bill against the MongoDB in Docker. `npm run test:e2e` uses the built app in Chrome, with double clicks, lost answers and two counters, and checks every page for accessibility at 1280 and 390 pixels. CI runs both, and the measurement, on Ubuntu.
+`npm test` runs against the MongoDB in Docker: the rules, the API, colliding bills, an app that is killed in the middle of a bill, and a database that goes away and comes back. `npm run test:e2e` uses the built app in Chrome, with double clicks, lost answers and two counters, and checks every page for accessibility at 1280 and 390 pixels. CI runs both, and the measurement, on Ubuntu.
 
 ## Limits
 
