@@ -1,0 +1,45 @@
+name: expiry-first
+
+services:
+  mongo:
+    image: mongo:8.0
+    container_name: expiry-first-mongo
+    # Transactions need a replica set. One member is enough, and it uses the published port so that
+    # the address in the replica set works from inside the container and from this computer.
+    # A bill that dies halfway holds its batches until MongoDB drops the transaction. The default of
+    # 60 seconds is too long for a queue at the counter.
+    command:
+      - mongod
+      - --replSet=rs0
+      - --port=27100
+      - --bind_ip_all
+      - --wiredTigerCacheSizeGB=0.5
+      - --setParameter=transactionLifetimeLimitSeconds=15
+    # There are no accounts, so the database is only reachable from this computer.
+    ports:
+      - 127.0.0.1:27100:27100
+    volumes:
+      - data:/data/db
+    tmpfs:
+      - /data/configdb
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --port=27100
+        - --quiet
+        - --eval
+        - |
+          try {
+            rs.status()
+          } catch {
+            rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27100' }] })
+          }
+          if (!db.hello().isWritablePrimary) quit(1)
+      start_period: 60s
+      start_interval: 1s
+      interval: 60s
+      timeout: 10s
+
+volumes:
+  data:
