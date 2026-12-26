@@ -186,7 +186,9 @@ function Value({ of: { valuePaise, quantity } }: { of: BatchRow }) {
 }
 
 function TooLate({ rows }: { rows: BatchRow[] }) {
-  const [writingOff, setWritingOff] = useState<BatchRow | null>(null);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  // Looked up again after every refusal, because the dialog has to know the count of now.
+  const writingOff = rows.find((row) => row.id === chosenId);
   const section = useRef<HTMLElement>(null);
   const { hash } = useLocation();
   // The start page links to this section, which is not there yet when the page opens.
@@ -236,7 +238,7 @@ function TooLate({ rows }: { rows: BatchRow[] }) {
                   className="link-button"
                   aria-label={`Write off batch ${row.batchNumber}`}
                   onClick={() => {
-                    setWritingOff(row);
+                    setChosenId(row.id);
                   }}
                 >
                   Write off
@@ -251,7 +253,7 @@ function TooLate({ rows }: { rows: BatchRow[] }) {
           batch={writingOff}
           writeOff
           close={() => {
-            setWritingOff(null);
+            setChosenId(null);
           }}
         />
       )}

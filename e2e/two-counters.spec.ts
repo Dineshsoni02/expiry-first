@@ -52,3 +52,28 @@ test('when another counter took the batch, the staff see which one to take inste
   await expect(slow.getByRole('heading', { name: /is saved$/ })).toBeVisible();
   expect([await shop.stockOf('EARLY'), await shop.stockOf('LATE')]).toEqual([0, 3]);
 });
+
+test('when another counter corrected the batch, the dialog says so and goes on with the new count', async ({
+  browser,
+  shop,
+}) => {
+  await shop.receive({ batchNumber: 'OLD', expiry: expiresIn(-4), quantity: '5' });
+  const startWritingOff = async () => {
+    const page = await (await browser.newContext()).newPage();
+    await page.goto('/returns');
+    await page.getByRole('button', { name: 'Write off batch OLD' }).click();
+    return page.getByRole('dialog', { name: 'Write off this batch' });
+  };
+  const slow = await startWritingOff();
+  const fast = await startWritingOff();
+  await fast.getByLabel('Packs there now').fill('3');
+  await fast.getByRole('button', { name: 'Save' }).click();
+  await expect(fast).toBeHidden();
+
+  await slow.getByRole('button', { name: 'Save' }).click();
+  await expect(slow.getByRole('alert')).toContainText('now has 3 in stock instead of 5');
+  await expect(slow.getByText('3 on record')).toBeVisible();
+  await slow.getByRole('button', { name: 'Save' }).click();
+  await expect(slow).toBeHidden();
+  expect(await shop.stockOf('OLD')).toBe(0);
+});
