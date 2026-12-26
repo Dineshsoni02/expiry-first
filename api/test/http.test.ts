@@ -139,6 +139,26 @@ test('a page of another website cannot send requests', async () => {
   expect((await send('http://shop.local:4100')).status).toBe(404);
 });
 
+test('a website that points its own name at this server gets nothing', async () => {
+  const read = async (host: string) => (await request(app).get('/api/suppliers').set('Host', host)).status;
+  for (const host of [
+    'elsewhere.example:4100',
+    'localhost.elsewhere.example',
+    '127.0.0.1.elsewhere.example',
+  ]) {
+    expect(await read(host), host).toBe(403);
+  }
+  for (const host of [
+    '127.0.0.1:4100',
+    'localhost:4100',
+    '[::1]:4100',
+    '192.168.1.20:4100',
+    'shop-pc:4100',
+  ]) {
+    expect(await read(host), host).toBe(200);
+  }
+});
+
 test('mistakes in the request get an answer that says so', async () => {
   const post = () => request(app).post('/api/suppliers').set('Content-Type', 'application/json');
   expect((await post().send('{"name":')).status).toBe(400);

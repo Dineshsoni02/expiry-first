@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { isIPv4 } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { MongoNetworkError, MongoServerSelectionError } from 'mongodb';
@@ -34,10 +35,20 @@ export function createApp(store: Store, { timeZone, clock = () => new Date() }: 
  */
 function refuseOtherSites(req: Request, _res: Response, next: NextFunction): void {
   const origin = req.get('Origin');
-  if (origin && (!URL.canParse(origin) || new URL(origin).host !== req.get('Host'))) {
+  const isForeign = origin && (!URL.canParse(origin) || new URL(origin).host !== req.get('Host'));
+  if (isForeign || isWebsite(req.hostname)) {
     throw new Refusal(403, 'other_site', 'Requests from other websites are not accepted.');
   }
   next();
+}
+
+/**
+ * A website can point its own name at this server. For the browser, its page then belongs to the shop,
+ * and the Origin header fits as well ("DNS rebinding"). That doesn't work with an IP address or with a
+ * name from the shop's own network.
+ */
+function isWebsite(hostname: string): boolean {
+  return hostname.includes('.') && !isIPv4(hostname) && !hostname.endsWith('.local');
 }
 
 function serveWebApp(app: express.Express): void {

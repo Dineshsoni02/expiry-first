@@ -28,7 +28,7 @@ npm run dev                   # then open http://localhost:5100
 3. **Stock, Receive stock:** load `examples/delivery.csv`. Two rows have mistakes and one names an unknown supplier. Nothing is saved until every row is right.
 4. **Returns:** tick a batch and mark it as returned.
 
-`npm run sample-data -- --remove` empties the shop, and `docker compose down -v` deletes the database. To use the app from other counters, copy `.env.example` to `.env`, set `HOST=0.0.0.0`, run `npm run build` and `npm start`, and open port 4100 of that computer.
+`npm run sample-data -- --remove` empties the shop, and `docker compose down -v` deletes the database. To use the app from other counters, copy `.env.example` to `.env`, set `HOST=0.0.0.0`, run `npm run build` and `npm start`, and open port 4100 of that computer by its IP address.
 
 ## How it works
 
