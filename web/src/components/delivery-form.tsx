@@ -1,8 +1,9 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
 import { api } from '../api.ts';
 import { LABELS, checkRows } from '../delivery.ts';
-import { type DeliveryRow, nameKey, type RowNote, type SupplierView } from '../shared.ts';
+import { findMedicines } from '../medicines.ts';
+import { type DeliveryRow, type RowNote, type SupplierView, nameKey } from '../shared.ts';
 import { Field } from './field.tsx';
 import { SupplierDialog } from './supplier-dialog.tsx';
 
@@ -29,14 +30,24 @@ interface Props {
   rows: DeliveryRow[];
   /** The position of the row that is being corrected, or null for a new one. */
   editing: number | null;
+  isLocked: boolean;
   save: (rows: DeliveryRow[]) => void;
   leave: () => void;
 }
 
-export function DeliveryForm({ rows, editing, save, leave }: Props) {
+export function DeliveryForm({ rows, editing, isLocked, save, leave }: Props) {
   const [row, setRow] = useState<DeliveryRow>((editing === null ? undefined : rows[editing]) ?? EMPTY);
   const [problems, setProblems] = useState<RowNote[]>([]);
+  const [newSupplier, setNewSupplier] = useState<string | null>(null);
   const firstField = useRef<HTMLInputElement>(null);
+  const knownNames = useId();
+  const medicine = row.medicine.trim();
+  const known = useQuery({
+    queryKey: ['medicine-names', medicine],
+    queryFn: () => findMedicines(medicine),
+    enabled: medicine !== '',
+    placeholderData: keepPreviousData,
+  });
 
   // The new row is checked together with the others, because rows can contradict each other.
   const check = useMutation({
@@ -63,53 +74,74 @@ export function DeliveryForm({ rows, editing, save, leave }: Props) {
   };
 
   return (
-    <form
-      className="panel panel-body delivery-form"
-      aria-label={editing === null ? 'Add a batch' : `Correct row ${editing + 1}`}
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!check.isPending) check.mutate();
-      }}
-    >
-      {TEXT_FIELDS.map(({ field, ...input }) => (
-        <Field
-          key={field}
-          className={`field-${field}`}
-          label={LABELS[field]}
-          autoComplete="off"
-          value={row[field]}
-          problem={problemOf(field)}
-          onChange={(event) => {
-            change(field, event.target.value);
-          }}
-          {...input}
-          {...(field === 'medicine' ? { ref: firstField, autoFocus: true } : {})}
-        />
-      ))}
-      <SupplierField
-        value={row.supplier}
-        problem={problemOf('supplier')}
-        change={(name) => {
-          change('supplier', name);
+    <>
+      <form
+        className="panel panel-body delivery-form"
+        aria-label={editing === null ? 'Add a batch' : `Correct row ${editing + 1}`}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!check.isPending) check.mutate();
         }}
-      />
-      <div className="row">
-        <button type="submit" className="button">
-          {editing === null ? 'Add this batch' : 'Correct the row'}
-        </button>
-        {editing !== null && (
-          <button type="button" className="link-button" onClick={leave}>
-            Leave the row as it is
+      >
+        {/* The same medicine written in two ways would become two medicines. */}
+        <datalist id={knownNames}>
+          {known.data?.map(({ id, name }) => (
+            <option key={id} value={name} />
+          ))}
+        </datalist>
+        {TEXT_FIELDS.map(({ field, ...input }) => (
+          <Field
+            key={field}
+            className={`field-${field}`}
+            label={LABELS[field]}
+            autoComplete="off"
+            value={row[field]}
+            problem={problemOf(field)}
+            onChange={(event) => {
+              change(field, event.target.value);
+            }}
+            {...input}
+            {...(field === 'medicine' ? { ref: firstField, autoFocus: true, list: knownNames } : {})}
+          />
+        ))}
+        <SupplierField
+          value={row.supplier}
+          problem={problemOf('supplier')}
+          change={(name) => {
+            change('supplier', name);
+          }}
+          add={setNewSupplier}
+        />
+        <div className="row">
+          <button type="submit" className="button" disabled={isLocked}>
+            {editing === null ? 'Add this batch' : 'Correct the row'}
           </button>
-        )}
-        {check.isError && (
-          <span className="alert-text" role="alert">
-            {check.error.message}
-          </span>
-        )}
-      </div>
-    </form>
+          {editing !== null && (
+            <button type="button" className="link-button" onClick={leave}>
+              Leave the row as it is
+            </button>
+          )}
+          {check.isError && (
+            <span className="alert-text" role="alert">
+              {check.error.message}
+            </span>
+          )}
+        </div>
+      </form>
+      {/* Outside of the form, because saving the supplier would otherwise submit the form as well. */}
+      {newSupplier !== null && (
+        <SupplierDialog
+          name={newSupplier}
+          saved={(supplier) => {
+            change('supplier', supplier.name);
+          }}
+          close={() => {
+            setNewSupplier(null);
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -117,11 +149,12 @@ interface SupplierFieldProps {
   value: string;
   problem: string | undefined;
   change: (name: string) => void;
+  /** Opens the dialog for a new supplier, with this name in it. */
+  add: (name: string) => void;
 }
 
-function SupplierField({ value, problem, change }: SupplierFieldProps) {
+function SupplierField({ value, problem, change, add }: SupplierFieldProps) {
   const id = useId();
-  const [isAdding, setIsAdding] = useState(false);
   const suppliers = useQuery({
     queryKey: ['suppliers'],
     queryFn: () => api.get<SupplierView[]>('/suppliers'),
@@ -158,22 +191,11 @@ function SupplierField({ value, problem, change }: SupplierFieldProps) {
         type="button"
         className="link-button small"
         onClick={() => {
-          setIsAdding(true);
+          add(known === undefined ? value : '');
         }}
       >
         Add a supplier
       </button>
-      {isAdding && (
-        <SupplierDialog
-          name={known === undefined ? value : ''}
-          saved={(supplier) => {
-            change(supplier.name);
-          }}
-          close={() => {
-            setIsAdding(false);
-          }}
-        />
-      )}
     </div>
   );
 }

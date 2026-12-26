@@ -1,8 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { type KeyboardEvent, type Ref, useId, useState } from 'react';
-import { api } from '../api.ts';
 import { sum } from '../cart.ts';
 import { packs } from '../format.ts';
+import { findMedicines } from '../medicines.ts';
 import { type MedicineOnShelf, printExpiry } from '../shared.ts';
 
 interface Props {
@@ -19,7 +19,7 @@ export function MedicineSearch({ ref, select, disabled }: Props) {
   const search = text.trim();
   const hits = useQuery({
     queryKey: ['medicines', search],
-    queryFn: () => api.get<MedicineOnShelf[]>(`/medicines?search=${encodeURIComponent(search)}`),
+    queryFn: () => findMedicines(search),
     enabled: search !== '',
     placeholderData: keepPreviousData,
     // The batches that come with a medicine go on the bill, so an answer from earlier must not be used again.

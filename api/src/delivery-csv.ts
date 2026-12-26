@@ -1,8 +1,7 @@
 import { CsvError, parse } from 'csv-parse/sync';
+import { MOST_ROWS } from './limits.ts';
 import { Refusal } from './refusal.ts';
 import type { DeliveryRow } from './types.ts';
-
-export const MOST_ROWS = 1000;
 
 /** The first line of the file names the columns, in any order. Other columns are ignored. */
 const COLUMNS: Record<keyof DeliveryRow, { name: string; alsoKnownAs: string[] }> = {

@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Refused } from '../api.ts';
+import { sum } from '../cart.ts';
 import { CsvButton } from '../components/csv-button.tsx';
 import { DeliveryForm } from '../components/delivery-form.tsx';
 import { DeliveryTable } from '../components/delivery-table.tsx';
@@ -13,7 +14,7 @@ import { checkRows } from '../delivery.ts';
 import { batches, count, formatTime, money, packs } from '../format.ts';
 import { useSaving } from '../saving.ts';
 import { useSessionState } from '../session-state.ts';
-import type { DeliveryRow, SavedDelivery } from '../shared.ts';
+import { type DeliveryRow, MOST_ROWS, type SavedDelivery } from '../shared.ts';
 import { useTimeZone } from '../shop.ts';
 
 export function ReceivePage() {
@@ -63,7 +64,8 @@ export function ReceivePage() {
         <CsvButton
           disabled={isLocked}
           loaded={(loaded) => {
-            change([...rows, ...loaded]);
+            if (rows.length + loaded.length <= MOST_ROWS) change([...rows, ...loaded]);
+            else setRefused(`A delivery can have ${MOST_ROWS} rows at most. Save the rows below first.`);
           }}
           failed={setRefused}
         />
@@ -90,6 +92,7 @@ export function ReceivePage() {
           key={editing ?? 'new'}
           rows={rows}
           editing={editing}
+          isLocked={isLocked}
           save={change}
           leave={() => {
             setEditing(null);
@@ -100,7 +103,9 @@ export function ReceivePage() {
         <Loaded query={check} what="the check of the rows">
           {(result) => {
             const wrong = result.rows.filter((row) => row.problems.length > 0).length;
-            const value = result.rows.reduce((sum, row) => sum + (row.valuePaise ?? 0), 0);
+            const value = sum(result.rows.map((row) => row.valuePaise ?? 0));
+            // The rows on the screen are not the current ones until the check has come back.
+            const isOutdated = check.isPlaceholderData;
             return (
               <>
                 {result.savedBefore !== null && (
@@ -125,7 +130,7 @@ export function ReceivePage() {
                 ))}
                 <DeliveryTable
                   rows={result.rows}
-                  isLocked={isLocked}
+                  isLocked={isLocked || isOutdated}
                   edit={setEditing}
                   remove={(index) => {
                     change(rows.toSpliced(index, 1));
@@ -135,15 +140,18 @@ export function ReceivePage() {
                   <button
                     type="button"
                     className="button button-primary"
-                    disabled={wrong > 0 || isLocked || check.isPlaceholderData}
+                    disabled={wrong > 0 || editing !== null || isLocked || isOutdated}
                     onClick={() => void finish(saving.send({ rows }))}
                   >
                     {saving.state === 'sending' ? 'Saving…' : `Save ${batches(result.rows.length)}`}
                   </button>
                   <span className={wrong > 0 ? 'alert-text' : 'soft'}>
                     {wrong > 0
-                      ? `${count(wrong, 'row has', 'rows have')} to be corrected first. Nothing is saved yet.`
-                      : `Worth ${money(value)}. Nothing is saved yet.`}
+                      ? `${count(wrong, 'row has', 'rows have')} to be corrected first.`
+                      : editing !== null
+                        ? `You are still correcting row ${editing + 1}.`
+                        : `Worth ${money(value)}.`}{' '}
+                    Nothing is saved yet.
                   </span>
                   <button
                     type="button"

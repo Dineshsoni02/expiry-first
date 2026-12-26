@@ -2,8 +2,8 @@
 import { ObjectId } from 'mongodb';
 import { z } from 'zod';
 import type { Month } from './calendar.ts';
-import { MOST_ROWS } from './delivery-csv.ts';
 import { parseExpiry } from './expiry.ts';
+import { MOST_ROWS } from './limits.ts';
 
 export const objectId = z
   .string()
@@ -39,7 +39,7 @@ export const billRequest = z.strictObject({
   lines: z.array(billLine).min(1).max(100).refine(distinct('medicineId'), 'names a medicine twice'),
 });
 
-/** Cells stay text here. What they mean is checked row by row in receiving.ts. */
+/** Cells stay text here. What they mean is checked row by row in delivery-check.ts. */
 const cell = z.string().max(500);
 const deliveryRow = z.strictObject({
   medicine: cell,
