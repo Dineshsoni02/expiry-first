@@ -80,6 +80,8 @@ async function receive(
 
 /** Puts a medicine on the bill the way the staff do it, without the mouse. */
 export async function addToBill(page: Page, medicine: string, quantity: number): Promise<void> {
+  // The form for a delivery also has a field for the medicine, so the page has to be there first.
+  await expect(page.getByRole('heading', { name: 'Billing', level: 1 })).toBeVisible();
   await page.getByRole('combobox', { name: 'Medicine' }).fill(medicine);
   await expect(page.getByRole('option').first()).toContainText(medicine);
   await page.keyboard.press('Enter');
