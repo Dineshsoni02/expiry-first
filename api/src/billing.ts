@@ -158,7 +158,7 @@ async function toBillLines(
  * Counts outside the transaction. Inside it, any two bills at the same moment would collide on the counter
  * even when they share no medicine. The price is a gap in the numbers when a bill is not saved.
  */
-async function nextBillNumber(store: Store): Promise<number> {
+export async function nextBillNumber(store: Store): Promise<number> {
   const counter = await store.counters.findOneAndUpdate(
     { _id: 'bills' },
     { $inc: { last: 1 } },

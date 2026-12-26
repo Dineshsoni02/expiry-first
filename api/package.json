@@ -7,11 +7,11 @@
     "./types": "./src/types.ts"
   },
   "scripts": {
-    "dev": "node --env-file-if-exists=../.env --watch src/server.ts",
-    "start": "node --env-file-if-exists=../.env src/server.ts",
-    "sample-data": "node --env-file-if-exists=../.env scripts/load-sample-data.ts",
-    "check-ledger": "node --env-file-if-exists=../.env scripts/check-ledger.ts",
-    "oversell": "node --env-file-if-exists=../.env scripts/measure-oversell.ts"
+    "dev": "node --watch src/server.ts",
+    "start": "node src/server.ts",
+    "sample-data": "node scripts/load-sample-data.ts",
+    "check-ledger": "node scripts/check-ledger.ts",
+    "oversell": "node scripts/measure-oversell.ts"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",
