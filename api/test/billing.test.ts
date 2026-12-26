@@ -35,7 +35,7 @@ describe('which batches are taken', () => {
 
     await expect(shop.bill([await shop.line(PARACETAMOL, 2)])).rejects.toMatchObject({
       code: 'not_enough_stock',
-      details: { lines: [{ problem: 'not_enough_stock', available: 1 }] },
+      details: { lines: [{ problem: 'not_enough_stock', batches: [{ batchNumber: 'GOOD', quantity: 1 }] }] },
     });
     const old = await shop.batch('OLD');
     const byHand = { chosenByHand: true, picks: [{ batchId: old._id, quantity: 1 }] };
@@ -80,7 +80,14 @@ describe('which batches are taken', () => {
 
     await expect(shop.bill([await shop.line(PARACETAMOL, 2, shown)])).rejects.toMatchObject({
       code: 'stock_changed',
-      details: { lines: [{ problem: 'batches_changed', available: 6 }] },
+      details: {
+        lines: [
+          {
+            problem: 'batches_changed',
+            batches: [{ batchNumber: 'EARLY', quantity: 1 }, { batchNumber: 'LATE' }],
+          },
+        ],
+      },
     });
     expect(await shop.quantities('EARLY', 'LATE')).toEqual([1, 5]);
   });

@@ -17,7 +17,7 @@ export async function saveNaiveBill(
   packs: number,
   { at, today }: Moment,
 ): Promise<boolean> {
-  const batches = await sellableBatches(store, medicineId, today);
+  const batches = await sellableBatches(store, [medicineId], today);
   const picks = pickFirstExpiry(batches, packs);
   if (picks.reduce((sum, pick) => sum + pick.quantity, 0) < packs) return false;
 

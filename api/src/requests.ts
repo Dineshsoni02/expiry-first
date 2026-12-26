@@ -1,6 +1,7 @@
 /** What the API accepts. Everything that comes from outside passes one of these schemas first. */
 import { ObjectId } from 'mongodb';
 import { z } from 'zod';
+import type { Month } from './calendar.ts';
 import { MOST_ROWS } from './delivery-csv.ts';
 import { parseExpiry } from './expiry.ts';
 
@@ -80,15 +81,15 @@ export const correctionRequest = z.strictObject({
   note: z.string().trim().max(200).default(''),
 });
 
+const month = z.custom<Month>((value) => typeof value === 'string' && /^20\d\d-(0[1-9]|1[0-2])$/.test(value));
+
 export const batchQuery = z.object({
   search: z.string().max(120).default(''),
-  show: z.enum(['all', 'this-month', 'three-months', 'expired']).default('all'),
+  show: z.enum(['all', 'expired', 'this-month', 'three-months']).or(month).default('all'),
   page: z.coerce.number().int().min(0).max(10_000).default(0),
 });
 
 export const medicineQuery = z.object({ search: z.string().max(120).default('') });
-
-export const pickQuery = z.object({ quantity: z.coerce.number().pipe(packs) });
 
 export const billQuery = z.object({ before: z.coerce.number().int().min(1).optional() });
 

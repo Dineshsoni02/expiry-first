@@ -1,4 +1,4 @@
-/** The JSON that the API sends and receives. The web app imports these types and nothing else from here. */
+/** The JSON that the API sends and receives. The web app imports these types. */
 import type { Day, Month } from './calendar.ts';
 import type { ReturnTerms, ReturnWindow } from './return-window.ts';
 
@@ -10,12 +10,11 @@ export interface ShopInfo {
   sampleData: boolean;
 }
 
-export interface MedicineHit {
+export interface MedicineOnShelf {
   id: string;
   name: string;
-  /** Packs that can be sold today, over all batches. */
-  available: number;
-  firstExpiry: Month | null;
+  /** The batches that can be sold today, first expiry first. */
+  batches: ShelfBatch[];
 }
 
 export interface ShelfBatch {
@@ -24,16 +23,6 @@ export interface ShelfBatch {
   expiryMonth: Month;
   quantity: number;
   mrpPaise: number;
-}
-
-/** From which batches a quantity would be taken now. */
-export interface PickProposal {
-  medicineId: string;
-  medicineName: string;
-  available: number;
-  picks: PickRequest[];
-  /** Every batch that can be sold today, first expiry first. */
-  batches: ShelfBatch[];
 }
 
 export interface PickRequest {
@@ -84,7 +73,8 @@ export interface BillLine {
 export interface LineProblem {
   medicineId: string;
   problem: 'not_enough_stock' | 'batches_changed' | 'expired_batch';
-  available: number;
+  /** What can be sold instead. */
+  batches: ShelfBatch[];
 }
 
 /** One batch of a delivery, as typed into the form or read from a CSV file. */
@@ -153,7 +143,8 @@ export interface BatchRow {
   returnWindow: ReturnWindow;
 }
 
-export type BatchFilter = 'all' | 'this-month' | 'three-months' | 'expired';
+/** A single month stands for the batches that expire in it. */
+export type BatchFilter = 'all' | 'expired' | 'this-month' | 'three-months' | Month;
 
 export interface BatchPage {
   batches: BatchRow[];

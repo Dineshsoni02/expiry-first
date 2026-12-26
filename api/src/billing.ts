@@ -5,7 +5,7 @@ import { isExpired } from './expiry.ts';
 import { moveStock } from './ledger.ts';
 import { type Pick, pickFirstExpiry } from './picking.ts';
 import { Refusal, notFound } from './refusal.ts';
-import { sellableBatches } from './shelf.ts';
+import { sellableBatches, toShelfBatch } from './shelf.ts';
 import { type Saved, inTransaction, saveOnce } from './transaction.ts';
 import type { LineProblem } from './types.ts';
 
@@ -89,10 +89,9 @@ async function pickForLine(
   line: OrderLine,
   today: Moment['today'],
 ): Promise<Picked> {
-  const batches = await sellableBatches(store, line.medicineId, today, session);
-  const available = sum(batches.map((batch) => batch.quantity));
+  const batches = await sellableBatches(store, [line.medicineId], today, session);
   const refuse = (problem: LineProblem['problem']): Picked => ({
-    problem: { medicineId: line.medicineId.toHexString(), problem, available },
+    problem: { medicineId: line.medicineId.toHexString(), problem, batches: batches.map(toShelfBatch) },
   });
 
   if (line.chosenByHand) {
@@ -106,8 +105,8 @@ async function pickForLine(
     return { picks };
   }
 
-  if (available < line.quantity) return refuse('not_enough_stock');
   const picks = pickFirstExpiry(batches, line.quantity);
+  if (sum(picks.map((pick) => pick.quantity)) < line.quantity) return refuse('not_enough_stock');
   // The staff may already hold the packs from the batches on their screen, so a different split has to be
   // shown to them first.
   if (line.picks && !samePicks(line.picks, picks)) return refuse('batches_changed');

@@ -41,7 +41,7 @@ async function billUntilSaved(line: OrderLine, key: string): Promise<void> {
   }
 }
 
-test('a power cut after the stock was taken and before the bill was written leaves nothing behind', async () => {
+test('an app that dies after the stock was taken and before the bill was written leaves nothing behind', async () => {
   await shop.receive({ quantity: '10' });
   const line = await shop.line(PARACETAMOL, 3);
   const key = newKey();
@@ -53,14 +53,12 @@ test('a power cut after the stock was taken and before the bill was written leav
 
   // The dead process holds the batch until MongoDB drops its transaction, and compose.yaml limits that to
   // 15 seconds. Until then the counter is told to try again.
-  const started = performance.now();
   await billUntilSaved(line, key);
-  console.log('the next bill was saved after', Math.round(performance.now() - started), 'ms');
   expect(await shop.quantities('P1')).toEqual([7]);
   await shop.expectCleanLedger();
 }, 60_000);
 
-test('a power cut after the bill was saved and before the answer does not lead to a second bill', async () => {
+test('an app that dies after the bill was saved and before the answer does not cause a second bill', async () => {
   await shop.receive({ quantity: '10' });
   const line = await shop.line(PARACETAMOL, 3);
   const key = newKey();

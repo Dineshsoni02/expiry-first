@@ -12,7 +12,8 @@ export interface Pick<T extends Stock> {
 
 /**
  * Takes the wanted quantity from the batches that expire first and splits it when one batch is not enough.
- * When all batches together hold less than wanted, the picks cover what there is.
+ * When all batches together hold less than wanted, the picks cover what there is. The counter shows what
+ * this function returns, and the API runs it again on the stock at the moment of saving.
  */
 export function pickFirstExpiry<T extends Stock>(batches: readonly T[], wanted: number): Pick<T>[] {
   const picks: Pick<T>[] = [];

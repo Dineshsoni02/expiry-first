@@ -1,5 +1,5 @@
 /**
- * Saves a bill with the real code and kills its own process on the way, as a power cut would. The driver
+ * Saves a bill with the real code and kills its own process on the way, as a crash would. The driver
  * announces each command, so no hook in the app is needed for this.
  */
 import { ObjectId } from 'mongodb';

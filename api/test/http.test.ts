@@ -1,7 +1,8 @@
 import request from 'supertest';
 import { beforeAll, expect, test } from 'vitest';
 import { createApp } from '../src/app.ts';
-import type { BillDetail, ErrorBody, PickProposal } from '../src/types.ts';
+import { pickFirstExpiry } from '../src/picking.ts';
+import type { BillDetail, ErrorBody, MedicineOnShelf } from '../src/types.ts';
 import { NOW, TIME_ZONE } from './now.ts';
 import { newKey, useShop } from './shop.ts';
 
@@ -17,19 +18,19 @@ test('bills what the counter was told to take', async () => {
     { batchNumber: 'EARLY', expiry: '01/2027', quantity: '1' },
     { batchNumber: 'LATE', expiry: '05/2027', quantity: '5' },
   );
-  const [hit] = (await request(app).get('/api/medicines').query({ search: 'para' })).body as { id: string }[];
-  const proposal = (
-    await request(app)
-      .get(`/api/medicines/${hit?.id ?? ''}/picks`)
-      .query({ quantity: 2 })
-  ).body as PickProposal;
-  expect(proposal).toMatchObject({ available: 6, picks: [{ quantity: 1 }, { quantity: 1 }] });
+  const found = await request(app).get('/api/medicines').query({ search: 'para' });
+  const [medicine] = found.body as MedicineOnShelf[];
+  if (!medicine) throw new Error('The search found nothing.');
+  const picks = pickFirstExpiry(medicine.batches, 2).map(({ batch, quantity }) => ({
+    batchId: batch.id,
+    quantity,
+  }));
 
   const send = () =>
     request(app)
       .post('/api/bills')
       .set('Idempotency-Key', 'one-and-the-same-key')
-      .send({ lines: [{ medicineId: hit?.id, quantity: 2, picks: proposal.picks }] });
+      .send({ lines: [{ medicineId: medicine.id, quantity: 2, picks }] });
 
   const first = await send();
   expect(first.status).toBe(201);
@@ -56,7 +57,9 @@ test('says for each line of a bill what is wrong', async () => {
   expect(answer.status).toBe(409);
   expect((answer.body as ErrorBody).error).toMatchObject({
     code: 'not_enough_stock',
-    lines: [{ medicineId: medicineId.toHexString(), problem: 'not_enough_stock', available: 1 }],
+    lines: [
+      { medicineId: medicineId.toHexString(), problem: 'not_enough_stock', batches: [{ quantity: 1 }] },
+    ],
   });
 });
 

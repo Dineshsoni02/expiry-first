@@ -51,6 +51,8 @@ function expiryFilter(show: BatchFilter, today: Day): Filter<Batch> {
       return { expiryMonth: month };
     case 'three-months':
       return { expiryMonth: { $gte: month, $lte: addMonths(month, 2) } };
+    default:
+      return { expiryMonth: show };
   }
 }
 

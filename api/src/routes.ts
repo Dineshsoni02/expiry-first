@@ -12,7 +12,7 @@ import { saveDelivery } from './receiving.ts';
 import { Refusal } from './refusal.ts';
 import * as requests from './requests.ts';
 import { returnsPage, saveReturn, toSavedReturn } from './returns.ts';
-import { proposePicks, searchMedicines } from './shelf.ts';
+import { searchMedicines } from './shelf.ts';
 import { addSupplier, changeSupplier, listSuppliers } from './suppliers.ts';
 import type * as types from './types.ts';
 
@@ -30,14 +30,9 @@ export function apiRoutes(store: Store, timeZone: string, clock: () => Date): Ro
     res.json(await overview(store, now().today));
   });
 
-  api.get('/medicines', async (req, res: Response<types.MedicineHit[]>) => {
+  api.get('/medicines', async (req, res: Response<types.MedicineOnShelf[]>) => {
     const { search } = requests.medicineQuery.parse(req.query);
     res.json(await searchMedicines(store, search, now().today));
-  });
-
-  api.get('/medicines/:id/picks', async (req, res: Response<types.PickProposal>) => {
-    const { quantity } = requests.pickQuery.parse(req.query);
-    res.json(await proposePicks(store, idOf(req), quantity, now().today));
   });
 
   api.post('/bills', async (req, res: Response<types.BillDetail>) => {

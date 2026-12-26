@@ -19,6 +19,7 @@ describe('the list of batches', () => {
     ['expired', ['OLD']],
     ['this-month', ['DEC']],
     ['three-months', ['DEC', 'FEB']],
+    ['2027-03', ['MAR']],
   ])('shows %s: %j', async (show, expected) => {
     await shop.receive(
       { batchNumber: 'MAR', expiry: '03/2027' },
