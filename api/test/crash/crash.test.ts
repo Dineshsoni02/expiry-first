@@ -51,8 +51,8 @@ test('an app that dies after the stock was taken and before the bill was written
   expect(await shop.quantities('P1')).toEqual([10]);
   expect(await shop.store.bills.countDocuments()).toBe(0);
 
-  // The dead process holds the batch until MongoDB drops its transaction, and compose.yaml limits that to
-  // 15 seconds. Until then the counter is told to try again.
+  // The dead process holds the batch until MongoDB drops its transaction, at most 23 seconds after it began
+  // with the limit in compose.yaml. Until then the counter is told to try again.
   await billUntilSaved(line, key);
   expect(await shop.quantities('P1')).toEqual([7]);
   await shop.expectCleanLedger();

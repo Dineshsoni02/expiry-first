@@ -6,8 +6,9 @@ services:
     container_name: expiry-first-mongo
     # Transactions need a replica set. One member is enough, and it uses the published port so that
     # the address in the replica set works from inside the container and from this computer.
-    # A bill that dies halfway holds its batches until MongoDB drops the transaction. The default of
-    # 60 seconds is too long for a queue at the counter.
+    # A bill that dies halfway holds its batches until MongoDB drops the transaction. The cleanup runs every
+    # half limit, so that is 15 to 23 seconds after it began. The default limit of 60 seconds is too long
+    # for a queue at the counter.
     command:
       - mongod
       - --replSet=rs0
