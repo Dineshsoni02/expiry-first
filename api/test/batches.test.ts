@@ -32,14 +32,20 @@ describe('the list of batches', () => {
     expect(total).toBe(expected.length);
   });
 
-  test('finds a batch by the words of the medicine or by its number', async () => {
-    await shop.receive({ batchNumber: 'P1' }, { medicine: 'Zinc 20 mg', batchNumber: 'Z9' });
+  test('finds a batch by the words of the medicine, and by its number even when it is sold out', async () => {
+    await shop.receive(
+      { batchNumber: 'P1' },
+      { batchNumber: 'SOLD', expiry: '01/2027', quantity: '1' },
+      { medicine: 'Zinc 20 mg', batchNumber: 'Z9' },
+    );
+    await shop.bill([await shop.line('Paracetamol 500 mg', 1)]);
     const find = async (search: string) =>
       (await listBatches(shop.store, { search, show: 'all', page: 0 }, NOW.today)).batches.map(
         (batch) => batch.batchNumber,
       );
     expect(await find('500 para')).toEqual(['P1']);
     expect(await find('z9')).toEqual(['Z9']);
+    expect(await find('sold')).toEqual(['SOLD']);
     expect(await find('nothing')).toEqual([]);
   });
 });

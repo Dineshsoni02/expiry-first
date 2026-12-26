@@ -14,15 +14,18 @@ export async function listBatches(
   { search, show, page }: { search: string; show: BatchFilter; page: number },
   today: Day,
 ): Promise<BatchPage> {
-  const filter: Filter<Batch> = { quantity: { $gt: 0 }, ...expiryFilter(show, today) };
+  const filter = expiryFilter(show, today);
   const words = keyContains(search);
-  if (words.length > 0) {
+  if (words.length === 0) {
+    filter.quantity = { $gt: 0 };
+  } else {
     const medicines = await store.medicines
       .find({ $and: words })
       .project<{ _id: ObjectId }>({ _id: 1 })
       .toArray();
     filter.$or = [
-      { medicineId: { $in: medicines.map(({ _id }) => _id) } },
+      { medicineId: { $in: medicines.map(({ _id }) => _id) }, quantity: { $gt: 0 } },
+      // Also with no packs left. When one turns up on the shelf after all, its count has to be corrected.
       { batchNumber: search.trim().toUpperCase() },
     ];
   }

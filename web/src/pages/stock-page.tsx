@@ -81,7 +81,10 @@ export function StockPage() {
               {search === '' && show === 'all' ? (
                 <p>There is nothing in stock. Receive stock to add the first batches.</p>
               ) : (
-                <p>Try another word or another expiry. Batches with no packs left are not listed.</p>
+                <p>
+                  Try another word or another expiry. A batch with no packs left is only found by its full
+                  number.
+                </p>
               )}
             </Empty>
           ) : (
