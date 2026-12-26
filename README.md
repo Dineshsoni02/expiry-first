@@ -53,7 +53,7 @@ Express with TypeScript, MongoDB as a replica set with one member, React with Vi
 | 50 bills of 1 pack, 20 left in 3 batches |     20 |            400 |     1000 (600 too many) |              400 |
 
 - **The price is time**, because a bill that collides has to start again. A single bill took 21 ms instead of 15 ms, the later of two colliding bills 30 ms instead of 18 ms, and the last of 50 took 1.2 s instead of 65 ms (medians).
-- **The plain version fails only when two bills overlap.** With the second bill 2 ms after the first, it sold the last pack twice in 17 of 100 rounds, with 5 ms in 3, and with 10 ms in none. With three counters this is rare, but nobody would notice it: the stock would just stop matching the shelf.
+- **The plain version fails only when two bills overlap.** With the second bill 2 ms after the first, it sold the last pack twice in 17 of 100 rounds, with 5 ms in 3, and with 10 ms in none. That window grows with the load: in another run on the same PC, 2 of 100 rounds still failed with 20 ms. With three counters this is rare, but nobody would notice it: the stock would just stop matching the shelf.
 
 ## Tests
 

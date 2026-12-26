@@ -19,7 +19,7 @@
     "start": "npm start -w api",
     "sample-data": "npm run sample-data -w api --",
     "check-ledger": "npm run check-ledger -w api",
-    "oversell": "npm run oversell -w api --",
+    "oversell": "npm run oversell -w api",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc -p api && tsc -p web && tsc -p e2e",
