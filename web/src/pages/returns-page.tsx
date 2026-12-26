@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import { Refused, api } from '../api.ts';
 import { BatchLabel } from '../components/batch-label.tsx';
 import { CorrectionDialog } from '../components/correction-dialog.tsx';
@@ -187,11 +187,17 @@ function Value({ of: { valuePaise, quantity } }: { of: BatchRow }) {
 
 function TooLate({ rows }: { rows: BatchRow[] }) {
   const [writingOff, setWritingOff] = useState<BatchRow | null>(null);
+  const section = useRef<HTMLElement>(null);
+  const { hash } = useLocation();
+  // The start page links to this section, which is not there yet when the page opens.
+  useEffect(() => {
+    if (hash === '#too-late') section.current?.scrollIntoView();
+  }, [hash]);
   return (
-    <section className="panel" id="too-late" aria-labelledby="too-late-title">
+    <section className="panel" ref={section} aria-labelledby="too-late">
       <div className="panel-head">
         <div>
-          <h2 id="too-late-title">Too late to return</h2>
+          <h2 id="too-late">Too late to return</h2>
           <p className="soft small">
             Expired, and the window has closed. Write them off once they are disposed of.
           </p>

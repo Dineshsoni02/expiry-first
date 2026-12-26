@@ -1,4 +1,5 @@
-import { NavLink, Link, Route, Routes } from 'react-router';
+import { type RefObject, useEffect, useRef } from 'react';
+import { Link, NavLink, NavigationType, Route, Routes, useLocation, useNavigationType } from 'react-router';
 import { Logo } from './components/logo.tsx';
 import { formatDay } from './format.ts';
 import { BatchPage } from './pages/batch-page.tsx';
@@ -24,6 +25,8 @@ const NAVIGATION = [
 
 export function App() {
   const shop = useShopInfo();
+  const main = useRef<HTMLElement>(null);
+  useStartOfPage(main);
   return (
     <div className="shell">
       <a className="skip-link button" href="#content">
@@ -52,7 +55,7 @@ export function App() {
           </div>
         )}
       </header>
-      <main id="content" className="main">
+      <main id="content" className="main" ref={main} tabIndex={-1}>
         <Routes>
           <Route path="/" element={<TodayPage />} />
           <Route path="/billing" element={<BillingPage />} />
@@ -68,4 +71,16 @@ export function App() {
       </main>
     </div>
   );
+}
+
+/** Following a link does here what a browser does when it loads a page. */
+function useStartOfPage(main: RefObject<HTMLElement | null>): void {
+  const { pathname, hash } = useLocation();
+  const isBackOrFirst = useNavigationType() === NavigationType.Pop;
+  useEffect(() => {
+    if (isBackOrFirst) return;
+    if (hash === '') window.scrollTo(0, 0);
+    // A link in the old page is gone, and with it the place from which Tab goes on.
+    if (document.activeElement === document.body) main.current?.focus({ preventScroll: true });
+  }, [pathname, hash, isBackOrFirst, main]);
 }

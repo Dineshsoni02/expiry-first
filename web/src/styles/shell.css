@@ -80,6 +80,10 @@
   padding: 34px var(--gutter) 64px;
 }
 
+.main:focus {
+  outline: none;
+}
+
 .page-head {
   display: flex;
   flex-wrap: wrap;
