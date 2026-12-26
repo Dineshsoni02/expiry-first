@@ -54,7 +54,7 @@ for (const [lost, lose] of Object.entries(LOST)) {
 }
 
 test('over plain http in the shop network it saves as well', async ({ page, shop }) => {
-  await page.goto('http://shop.test:4100/billing');
+  await page.goto('http://shop.local:4100/billing');
   // Browsers leave out some functions on such addresses, among them crypto.randomUUID().
   expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
   await addToBill(page, PARACETAMOL, 1);

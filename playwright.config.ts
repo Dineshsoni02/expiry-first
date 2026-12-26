@@ -11,7 +11,7 @@ export default defineConfig({
     baseURL: 'http://localhost:4100',
     // On a computer with Chrome there is nothing to download. CI installs Chromium.
     ...(process.env.CI ? {} : { channel: 'chrome' }),
-    launchOptions: { args: ['--host-resolver-rules=MAP shop.test 127.0.0.1'] },
+    launchOptions: { args: ['--host-resolver-rules=MAP shop.local 127.0.0.1'] },
     trace: 'retain-on-failure',
   },
   projects: [
