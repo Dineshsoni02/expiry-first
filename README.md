@@ -62,9 +62,9 @@ Express with TypeScript, MongoDB as a replica set with one member, React with Vi
 ## Limits
 
 - Nobody uses it yet.
-- There are no user accounts, tax invoices, printing or prescriptions, and only one shop. Everybody in the shop's network can use it, so it must not be reachable from the internet.
+- There are no user accounts, tax invoices, printing or prescriptions, and only one shop. Once it is open to the other counters, everybody in that network can use it, so it must not be reachable from the internet.
 - It sells whole packs at their MRP, without cut strips or discounts.
-- When the app dies in the middle of a bill, the batches of that bill are blocked until MongoDB drops the transaction, up to 23 seconds later.
+- When the app dies in the middle of a bill, the batches of that bill are blocked until MongoDB [drops the transaction](https://www.mongodb.com/docs/manual/reference/parameters/#mongodb-parameter-param.transactionLifetimeLimitSeconds), up to 23 seconds later.
 - There is one database without a second copy, and no backup.
 - The value for each month is what the shop paid for the packs on the shelf, not a forecast of what will expire.
 - Two spellings of a medicine are two medicines, apart from capitals, spaces and hyphens, and cannot be merged later.
