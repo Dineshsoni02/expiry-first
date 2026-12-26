@@ -9,17 +9,16 @@ import { sellableBatches } from '../src/shelf.ts';
 /**
  * Only for the measurement: a bill as it is often written first. It reads the stock, works out what is left
  * and writes that back. The picking is the app's own, so the two versions differ only in how they save.
- * Returns false when there is not enough.
  */
 export async function saveNaiveBill(
   store: Store,
   medicineId: ObjectId,
   packs: number,
   { at, today }: Moment,
-): Promise<boolean> {
+): Promise<void> {
   const batches = await sellableBatches(store, [medicineId], today);
   const picks = pickFirstExpiry(batches, packs);
-  if (picks.reduce((sum, pick) => sum + pick.quantity, 0) < packs) return false;
+  if (picks.reduce((sum, pick) => sum + pick.quantity, 0) < packs) return;
 
   for (const { batch, quantity } of picks) {
     // Another counter may have changed the batch since it was read, and this overwrites that change.
@@ -46,5 +45,4 @@ export async function saveNaiveBill(
     savedAt: at,
     cancelledAt: null,
   });
-  return true;
 }

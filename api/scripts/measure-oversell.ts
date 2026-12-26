@@ -22,8 +22,15 @@ import { saveNaiveBill } from './naive-bill.ts';
 const DATABASE = 'expiry_first_oversell';
 const SUPPLIER = 'Measurement Supplier';
 
-/** Saves a bill for some packs of a medicine. Returns false when there are not enough. */
-type Sell = (store: Store, medicineId: ObjectId, packs: number, now: Moment) => Promise<boolean>;
+/** Saves a bill for some packs of a medicine, or nothing when there are not enough. */
+type Sell = (store: Store, medicineId: ObjectId, packs: number, now: Moment) => Promise<void>;
+
+interface Outcome {
+  /** Packs on all bills that were saved. */
+  sold: number;
+  /** From the first bill of a round to the last answer, the median of all rounds. */
+  medianMs: number;
+}
 
 interface Scenario {
   name: string;
@@ -35,6 +42,7 @@ interface Scenario {
 }
 
 const SCENARIOS: Scenario[] = [
+  { name: '1 bill for the last pack', batches: [1], bills: 1, packsPerBill: 1, rounds: 200 },
   { name: '2 bills for the last pack', batches: [1], bills: 2, packsPerBill: 1, rounds: 200 },
   {
     name: '3 bills of 2 packs, 4 left in 2 batches',
@@ -64,34 +72,35 @@ try {
 
   const { version } = (await store.db.admin().serverInfo()) as { version: string };
   console.log(`MongoDB ${version}, Node ${process.versions.node}, ${process.platform}`);
-  await compareOversell(store);
+  await compareVersions(store);
   await measureGaps(store);
-  await compareTime(store);
 } finally {
   await store.db.dropDatabase();
   await store.client.close();
 }
 
-async function compareOversell(store: Store): Promise<void> {
-  const rows = [];
+async function compareVersions(store: Store): Promise<void> {
+  const sales = [];
+  const times = [];
   for (const scenario of SCENARIOS) {
     const stock = scenario.rounds * sum(scenario.batches);
     const naive = await fire(store, saveNaiveBill, scenario);
     const app = await fire(store, sellWithApp, scenario);
     // All of the stock is wanted in every scenario, so a safe version sells exactly that.
-    if (app !== stock) process.exitCode = 1;
-    rows.push([
-      scenario.name,
-      scenario.rounds,
-      stock,
-      `${naive} (${Math.max(0, naive - stock)} too many)`,
-      `${app} (${Math.max(0, app - stock)} too many)`,
-    ]);
+    if (app.sold !== stock) process.exitCode = 1;
+    const compare = ({ sold }: Outcome) => `${sold} (${Math.max(0, sold - stock)} too many)`;
+    sales.push([scenario.name, scenario.rounds, stock, compare(naive), compare(app)]);
+    times.push([scenario.name, `${naive.medianMs.toFixed(0)} ms`, `${app.medianMs.toFixed(0)} ms`]);
   }
   printTable(
     'Packs sold when bills arrive at the same moment',
     ['Every round', 'Rounds', 'Packs in stock', 'Sold by read-then-write', 'Sold by this app'],
-    rows,
+    sales,
+  );
+  printTable(
+    'Median time until the last bill of a round is answered',
+    ['Every round', 'Read-then-write', 'This app'],
+    times,
   );
 }
 
@@ -100,7 +109,7 @@ async function measureGaps(store: Store): Promise<void> {
   const rounds = 100;
   const rows = [];
   for (const gapMs of GAPS_MS) {
-    const sold = await fire(
+    const { sold } = await fire(
       store,
       saveNaiveBill,
       { name: '', batches: [1], bills: 2, packsPerBill: 1, rounds },
@@ -111,30 +120,10 @@ async function measureGaps(store: Store): Promise<void> {
   printTable('The last pack sold twice by read-then-write', ['Second bill starts after', 'Sold twice'], rows);
 }
 
-async function compareTime(store: Store): Promise<void> {
-  const bills = 200;
-  const rows = [];
-  for (const [name, sell] of [
-    ['Read-then-write', saveNaiveBill],
-    ['This app', sellWithApp],
-  ] as const) {
-    const medicineId = await stockUp(store, [bills]);
-    const times: number[] = [];
-    for (let bill = 0; bill < bills; bill++) {
-      const start = performance.now();
-      await sell(store, medicineId, 1, now);
-      times.push(performance.now() - start);
-    }
-    times.sort((a, b) => a - b);
-    const at = (share: number) => `${(times[Math.floor(bills * share)] ?? 0).toFixed(1)} ms`;
-    rows.push([name, at(0.5), at(0.95)]);
-  }
-  printTable(`Time for one bill, ${bills} bills one after another`, ['', 'Median', '95th percentile'], rows);
-}
-
-/** Plays a scenario and returns the packs on all bills that were saved. */
-async function fire(store: Store, sell: Sell, scenario: Scenario, gapMs = 0): Promise<number> {
+/** Plays all rounds of a scenario, each with a new medicine. */
+async function fire(store: Store, sell: Sell, scenario: Scenario, gapMs = 0): Promise<Outcome> {
   let sold = 0;
+  const times: number[] = [];
   for (let round = 0; round < scenario.rounds; round++) {
     const medicineId = await stockUp(store, scenario.batches);
     const start = performance.now();
@@ -144,19 +133,26 @@ async function fire(store: Store, sell: Sell, scenario: Scenario, gapMs = 0): Pr
         await sell(store, medicineId, scenario.packsPerBill, now);
       }),
     );
+    times.push(performance.now() - start);
     const bills = await store.bills.find({ 'lines.medicineId': medicineId }).toArray();
     sold += sum(bills.map((bill) => bill.packs));
   }
-  return sold;
+  times.sort((a, b) => a - b);
+  return { sold, medianMs: times[Math.floor(times.length / 2)] ?? 0 };
 }
 
-async function sellWithApp(store: Store, medicineId: ObjectId, packs: number, now: Moment): Promise<boolean> {
-  try {
-    await saveBill(store, [{ medicineId, quantity: packs, chosenByHand: false }], randomUUID(), now);
-    return true;
-  } catch (error) {
-    if (error instanceof Refusal && error.code === 'not_enough_stock') return false;
-    throw error;
+async function sellWithApp(store: Store, medicineId: ObjectId, packs: number, now: Moment): Promise<void> {
+  const key = randomUUID();
+  for (;;) {
+    try {
+      await saveBill(store, [{ medicineId, quantity: packs, chosenByHand: false }], key, now);
+      return;
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      if (error.code === 'not_enough_stock') return;
+      // The staff would press the button again, which sends the same key.
+      if (error.code !== 'busy') throw error;
+    }
   }
 }
 
