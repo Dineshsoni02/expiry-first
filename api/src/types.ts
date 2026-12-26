@@ -52,6 +52,12 @@ export interface BillSummary {
   totalPaise: number;
 }
 
+export interface BillPage {
+  bills: BillSummary[];
+  /** The older bills are the ones before this number. Null when there are none. */
+  nextBefore: number | null;
+}
+
 export interface BillDetail extends BillSummary {
   lines: BillLine[];
 }

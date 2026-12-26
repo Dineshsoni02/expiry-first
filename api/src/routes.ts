@@ -41,7 +41,7 @@ export function apiRoutes(store: Store, timeZone: string, clock: () => Date): Ro
     res.status(repeated ? 200 : 201).json(toBillDetail(document));
   });
 
-  api.get('/bills', async (req, res: Response<types.BillSummary[]>) => {
+  api.get('/bills', async (req, res: Response<types.BillPage>) => {
     const { before } = requests.billQuery.parse(req.query);
     res.json(await listBills(store, before));
   });

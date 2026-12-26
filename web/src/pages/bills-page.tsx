@@ -4,18 +4,17 @@ import { api } from '../api.ts';
 import { Page } from '../components/page.tsx';
 import { Empty, Loaded } from '../components/states.tsx';
 import { formatTime, money } from '../format.ts';
-import type { BillSummary } from '../shared.ts';
+import type { BillPage } from '../shared.ts';
 import { useTimeZone } from '../shop.ts';
 
 export function BillsPage() {
   const timeZone = useTimeZone();
   const query = useInfiniteQuery({
     queryKey: ['bills'],
-    queryFn: ({ pageParam }) => api.get<BillSummary[]>(`/bills${pageParam ? `?before=${pageParam}` : ''}`),
+    queryFn: ({ pageParam }) => api.get<BillPage>(`/bills${pageParam ? `?before=${pageParam}` : ''}`),
     initialPageParam: 0,
-    // An empty page is the only sign that there are no older bills.
-    getNextPageParam: (page) => page.at(-1)?.number,
-    select: ({ pages }) => pages.flat(),
+    getNextPageParam: (page) => page.nextBefore,
+    select: ({ pages }) => pages.flatMap((page) => page.bills),
   });
   return (
     <Page title="Bills">
