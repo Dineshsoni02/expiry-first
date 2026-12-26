@@ -1,0 +1,183 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.button-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.button-primary:hover {
+  border-color: var(--accent-dark);
+  background: var(--accent-dark);
+  color: #ffffff;
+}
+
+.button:disabled {
+  border-color: var(--line);
+  background: var(--ground);
+  color: var(--ink-soft);
+  cursor: not-allowed;
+}
+
+/* A button that reads like a link, for the less important action beside another. */
+.link-button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  color: var(--accent-dark);
+}
+
+.link-button:disabled {
+  color: var(--ink-soft);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.field label,
+.field legend {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.input:focus-visible {
+  border-color: var(--accent);
+  outline-offset: 0;
+  outline-width: 2px;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--alert);
+}
+
+.input:disabled {
+  background: var(--ground);
+  color: var(--ink-soft);
+}
+
+.field-note {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.field-problem {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--alert-ink);
+}
+
+.stepper {
+  display: inline-grid;
+  grid-template-columns: 38px 60px 38px;
+}
+
+.stepper .input {
+  border-radius: 0;
+  text-align: center;
+  appearance: textfield;
+}
+
+.stepper .input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.stepper button {
+  border: 1px solid var(--control-line);
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.stepper button:first-child {
+  border-right: 0;
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.stepper button:last-child {
+  border-left: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.stepper button:disabled {
+  color: var(--control-line);
+  cursor: not-allowed;
+}
+
+.dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+}
+
+.dialog::backdrop {
+  background: rgb(21 33 42 / 45%);
+}
+
+.dialog form,
+.dialog-body {
+  display: grid;
+  gap: 18px;
+}
+
+.dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+@media (max-width: 760px) {
+  .dialog-buttons .button {
+    flex: 1;
+  }
+}

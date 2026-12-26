@@ -1,0 +1,32 @@
+:root {
+  color-scheme: light;
+
+  --ink: #15212a;
+  --ink-soft: #50606d;
+  --line: #dbe2e7;
+  --control-line: #82919d;
+  --surface: #ffffff;
+  --ground: #f3f6f8;
+  --foil: #e9eef1;
+
+  --accent: #0a6a9c;
+  --accent-dark: #075078;
+  --accent-soft: #e4f0f7;
+
+  /* Only for expired stock, deadlines and mistakes, and never without words that say the same. */
+  --alert: #b3391f;
+  --alert-ink: #a8321a;
+  --alert-soft: #fcefeb;
+
+  --text: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
+
+  --radius: 6px;
+  --gutter: 32px;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --gutter: 16px;
+  }
+}

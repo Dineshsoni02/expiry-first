@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['api/test/**/*.test.ts'],
+    include: ['{api,web}/test/**/*.test.ts'],
     // Each test file has its own database, and the files share one MongoDB.
     maxWorkers: 2,
     testTimeout: 20_000,
