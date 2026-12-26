@@ -1,0 +1,9 @@
+Medicine,Batch,Expiry,Quantity,Purchase price,MRP,Supplier
+"Paracetamol 650 mg, strip of 15",DEMO-101,03/2029,40,19.80,30.00,Example Pharma Agency
+"Cetirizine 10 mg, strip of 10",DEMO-102,Jan-29,60,11.80,19.00,Example Pharma Agency
+"Amoxicillin 500 mg, strip of 10",DEMO-103,2028-11,30,52.70,84.00,Demo Medical Distributors
+"Metformin 500 mg, strip of 10",DEMO-104,13/2028,50,13.10,21.50,Sample Drug House
+"ORS powder, sachet of 21 g",DEMO-105,06/2028,40,21.00,12.90,Demo Medical Distributors
+"Cotton bandage 10 cm",DEMO-106,12/2029,24,14.00,22.00,Specimen Surgicals
+"Pantoprazole 40 mg, strip of 15",DEMO-107,10/2028,25,61.40,98.00,Example Pharma Agency
+"Telmisartan 40 mg, strip of 10",DEMO-108,08/2028,30,42.30,68.00,Sample Drug House
