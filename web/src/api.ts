@@ -23,8 +23,10 @@ export class Refused extends Error {
  * may not have done so.
  */
 export class NoAnswer extends Error {
-  constructor() {
-    super('The server does not answer. Check that it is running and that this computer can reach it.');
+  constructor(
+    reason = 'The server does not answer. Check that it is running and that this computer can reach it.',
+  ) {
+    super(reason);
   }
 }
 
@@ -52,7 +54,7 @@ async function send<T>(method: string, path: string, { body, requestKey }: Optio
   } catch {
     throw new NoAnswer();
   }
-  if (status >= 500) throw new NoAnswer();
+  if (status >= 500) throw new NoAnswer((json as Partial<ErrorBody>).error?.message);
   if (status >= 400) throw new Refused((json as ErrorBody).error);
   return json as T;
 }

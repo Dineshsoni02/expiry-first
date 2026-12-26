@@ -1,6 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { NoAnswer } from '../api.ts';
 
 interface LoadedProps<T> {
   query: UseQueryResult<T>;
@@ -18,7 +17,7 @@ export function Loaded<T>({ query, what, children }: LoadedProps<T>) {
     <>
       {query.isError && (
         <p className="notice is-alert" role="alert">
-          The server does not answer, so this may be out of date.
+          This may be out of date. {query.error.message}
         </p>
       )}
       {children(query.data)}
@@ -40,7 +39,7 @@ function Loading({ what }: { what: string }) {
 function LoadError({ error, retry }: { error: Error; retry: () => unknown }) {
   return (
     <div className="notice is-alert" role="alert">
-      <h2>{error instanceof NoAnswer ? 'No connection to the shop’s server' : 'This could not be loaded'}</h2>
+      <h2>This could not be loaded</h2>
       <p>{error.message}</p>
       <button type="button" className="button" onClick={() => void retry()}>
         Try again

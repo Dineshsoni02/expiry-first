@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { addToBill, expect, test } from './shop.ts';
+import { addToBill, expect, expiresIn, test } from './shop.ts';
 
 const SIZES = [
   { width: 1280, height: 800 },
@@ -81,4 +81,16 @@ test('every page fits its screen and passes the axe checks, wide and narrow', as
     }
   }
   expect(complaints).toEqual([]);
+});
+
+test('a page that cannot be loaded says why and can be tried again', async ({ page, shop }) => {
+  await shop.receive({ expiry: expiresIn(0) });
+  const error = { code: 'no_database', message: 'The database cannot be reached.' };
+  await page.route('**/api/overview', (route) => route.fulfill({ status: 503, json: { error } }));
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText(error.message);
+
+  await page.unroute('**/api/overview');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('Sell 1 batch first')).toBeVisible();
 });
